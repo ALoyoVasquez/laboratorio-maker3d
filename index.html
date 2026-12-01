@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cotizador Maker3D · Taller 3D y Láser</title>
+<style>
+:root{--bg:#13161b;--p:#1c2128;--p2:#262d37;--t:#e9edf2;--m:#8f9bab;--o:#ff7a1a;--b:#3ea6ff;--bd:#323b48}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 Bahnschrift,"Segoe UI",Roboto,system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{position:sticky;top:0;z-index:5;background:var(--p);border-bottom:3px solid var(--o);padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:19px;margin:0;flex:1 1 230px;letter-spacing:.2px}
+h1 span{color:var(--o)}
+h2{font-size:16px;margin:0 0 10px}
+main{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;padding:14px;max-width:1200px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--p);border:1px solid var(--bd);border-radius:6px;padding:14px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{flex:1;padding:10px 8px;background:var(--p2);color:var(--m);border:1px solid var(--bd);border-radius:4px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--o);color:#111;border-color:var(--o)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--m)}
+label.full{grid-column:1/-1}
+input,select,textarea{width:100%;padding:9px;background:#0f1216;color:var(--t);border:1px solid var(--bd);border-radius:4px;font:inherit}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--b);outline-offset:1px}
+button{font:inherit;cursor:pointer}
+.btn{padding:9px 14px;border-radius:4px;border:1px solid var(--bd);background:var(--p2);color:var(--t);font-weight:600}
+.btn.pri{background:var(--o);border-color:var(--o);color:#111}
+.btn.blu{background:var(--b);border-color:var(--b);color:#08121c}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.prev{margin-top:12px;border-left:4px solid var(--b);background:var(--p2);padding:10px 12px;border-radius:0 4px 4px 0}
+.ln{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:2px 0}
+.ln.big{font-size:20px;font-weight:700;color:var(--o);border-top:1px solid var(--bd);margin-top:6px;padding-top:8px}
+.mut,small{color:var(--m)}
+.it{border-bottom:1px solid var(--bd);padding:8px 0}
+.ih{display:flex;gap:8px;align-items:center}
+.ih b{flex:1}
+.ih .pr{font-weight:700;color:var(--o)}
+.ih button{background:none;border:1px solid var(--bd);color:var(--m);border-radius:4px;padding:2px 8px}
+.tl{display:none;color:var(--b)}
+body.taller .tl{display:block}
+body.taller .ln.tl{display:flex}
+body.taller .prev .tl{display:block}
+.sw{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--t)}
+.sw input{width:auto}
+header select,header input[type=number]{width:auto;max-width:110px}
+dialog{background:var(--p);color:var(--t);border:1px solid var(--o);border-radius:6px;width:min(640px,94vw);max-height:90vh}
+dialog::backdrop{background:#000a}
+.h{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--b);color:#08121c;padding:8px 16px;border-radius:4px;font-weight:600;z-index:20}
+#pdoc{display:none}
+@media print{
+body>*:not(#pdoc){display:none!important}
+body{background:#fff}
+#pdoc{display:block;color:#111;font:13px/1.45 Arial,sans-serif;padding:10px}
+#pdoc h1{font-size:22px;border-bottom:3px solid #ff7a1a;padding-bottom:6px;color:#111}
+#pdoc table{width:100%;border-collapse:collapse;margin:14px 0}
+#pdoc th,#pdoc td{border-bottom:1px solid #bbb;padding:6px;text-align:left}
+#pdoc .r{text-align:right}
+#pdoc .tot{font-size:18px;font-weight:700;text-align:right}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cotizador <span>Laboratorio Maker 3D</span> · Taller 3D y Láser</h1>
+  <label class="sw"><input type="checkbox" id="taller"> Modo Taller</label>
+  <select id="mon" aria-label="Moneda"><option value="USD">USD $</option><option value="VES">Bs.</option></select>
+  <label class="sw">Tasa Bs/$ <input type="number" id="tasa" min="0" step="any"></label>
+  <button class="btn" id="bRates">Tarifas</button>
+  <button class="btn" id="bHist">Historial</button>
+</header>
+
+<main>
+<section>
+  <div class="card">
+    <div class="tabs" id="tabs">
+      <button data-c="cartel" class="on">Carteles e iluminación</button>
+      <button data-c="p3d">Impresión 3D</button>
+      <button data-c="laser">Corte y grabado láser</button>
+      <button data-c="dis">Diseño</button>
+    </div>
+    <div class="grid" id="form"></div>
+    <div class="prev">
+      <div class="ln"><span>Precio de este ítem</span><b id="pvP"></b></div>
+      <div class="tl" id="pvC"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="bAdd">Agregar al presupuesto</button></div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2>Presupuesto</h2>
+    <div class="grid">
+      <label>Cliente<input id="cli" type="text"></label>
+      <label>Teléfono<input id="tel" type="text"></label>
+      <label>Fecha<input id="fec" type="date"></label>
+      <label>Tiempo de entrega<input id="ent" type="text" placeholder="Ej: 5 días hábiles"></label>
+      <label class="full">Notas<textarea id="nts" rows="2"></textarea></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Resumen</h2>
+    <div id="items"></div>
+    <div id="tot" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn blu" id="bWa">Copiar para WhatsApp</button>
+      <button class="btn" id="bPrint">Imprimir / PDF</button>
+      <button class="btn pri" id="bSave">Guardar</button>
+      <button class="btn" id="bNew">Nuevo</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dRates">
+  <h2>Tarifas base (USD)</h2>
+  <div class="grid" id="rForm"></div>
+  <h2 style="margin-top:16px">Filamentos y resinas ($/kg)</h2>
+  <div id="fList"></div>
+  <button class="btn" id="fAdd" style="margin-top:8px">+ Agregar filamento</button>
+  <div class="row" style="margin-top:14px">
+    <button class="btn pri" id="rSave">Guardar tarifas</button>
+    <button class="btn" id="rReset">Restaurar valores</button>
+    <button class="btn" id="rClose">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="dHist">
+  <h2>Historial de presupuestos</h2>
+  <div id="hList"></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="hClose">Cerrar</button></div>
+</dialog>
+
+<div id="pdoc"></div>
+<div id="toast" hidden></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const V=x=>Math.max(0,parseFloat(x)||0);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const gen=()=>'P-'+String(Date.now()).slice(-6);
+
+/* ---------- Tarifas ---------- */
+const DR={taller:'Laboratorio 3D - Maker 3D',fil:{PLA:20,PETG:24,ABS:22,TPU:35,Resina:40},acn2:32,acn3:45,acn4:58,acn5:72,dis:6,h3d:1.5,minL:.25,mdf:12,mad:20,acr:45,pint:8,vin:10,ledM:6,neonM:10,mo:4,fallo:10,desp:15,gan:40,tasa:40,moneda:'USD'};
+const RL=[['taller','Nombre del taller'],['h3d','Hora de impresión 3D ($)'],['dis','Diseñador externo ($/hora)'],['minL','Minuto de láser ($)'],['mdf','MDF 3 mm ($/m²)'],['mad','Madera 3 mm ($/m²)'],['acr','Acrílico 3 mm ($/m²)'],['acn2','Acrílico negro 2 mm ($/m²)'],['acn3','Acrílico negro 3 mm ($/m²)'],['acn4','Acrílico negro 4 mm ($/m²)'],['acn5','Acrílico negro 5 mm ($/m²)'],['pint','Pintura ($/m²)'],['vin','Vinil ($/m²)'],['ledM','Tira LED ($/m)'],['neonM','Neón flex ($/m)'],['mo','Mano de obra ($/h)'],['fallo','Margen de fallo 3D (%)'],['desp','Desperdicio de material láser (%)'],['gan','Ganancia (%)']];
+const S=LS('fab_rates',{});
+let R={...DR,...S};
+if(!S.fil){R.fil={...DR.fil};Object.keys(DR.fil).forEach(k=>{if(S[k]!=null)R.fil[k]=S[k]})}
+
+/* ---------- Formularios por categoría ---------- */
+const n=(k,l,d,w)=>({k,l,d,w}),s=(k,l,d,o,w)=>({k,l,d,o,w});
+const FIL='fil';
+const FS={
+cartel:[s('tipo','Técnica','3d',[['3d','Letras corpóreas 3D'],['acr','Acrílico cortado']]),n('ancho','Ancho (cm)',100),n('alto','Alto (cm)',30),
+ s('mat','Filamento','PLA',FIL,'tipo=3d'),n('gr','Gramos de filamento',300,'tipo=3d'),n('hrs','Horas de impresión',8,'tipo=3d'),
+ n('grosor','Grosor del acrílico (mm)',3,'tipo=acr'),n('min','Minutos de corte láser',30,'tipo=acr'),
+ s('base','Base','no',[['no','Sin base'],['mdf','Base de MDF'],['acn','Base de acrílico negro']]),s('bgr','Grosor de la base (mm)','3',[['2','2 mm'],['3','3 mm'],['4','4 mm'],['5','5 mm']],'base=acn'),
+ s('acab','Acabado','no',[['no','Sin acabado'],['pint','Pintura'],['vin','Vinil']]),
+ n('led','Tira LED (m)',0),n('neon','Neón flex (m)',0),n('mo','Mano de obra (h)',1),n('ins','Insumos extra ($)',0),n('qty','Cantidad',1)],
+p3d:[s('mat','Material','PLA',FIL),n('gr','Peso (g)',100),n('hrs','Horas de máquina',3),n('post','Post-procesado (min)',15),
+ n('fallo','Margen de fallo (%)',''),n('ins','Insumos extra ($)',0),n('qty','Cantidad',1)],
+laser:[s('mat','Material','mdf',[['mdf','MDF'],['mad','Madera'],['acr','Acrílico']]),n('ancho','Ancho (cm)',40),n('alto','Alto (cm)',30),
+ n('grosor','Grosor (mm)',3),n('min','Minutos de corte/grabado',20),n('arm','Armado y pegado (min)',15),n('ins','Insumos extra ($)',0),n('qty','Cantidad',1)],
+dis:[s('modo','Cómo cobra el diseñador','hora',[['hora','Por horas'],['fijo','Precio fijo']]),n('hrs','Horas de diseño',3,'modo=hora'),n('fijo','Costo del diseñador ($)',0,'modo=fijo'),
+ n('mo','Gestión y revisiones (h)',0.5),n('ins','Insumos extra ($)',0),n('qty','Cantidad',1)]
+};
+const CN={cartel:'Cartel',p3d:'Pieza 3D',laser:'Pieza láser',dis:'Diseño gráfico'};
+let cat='cartel',Q={id:null,num:gen(),items:[]};
+
+function calc(c,p){
+ const L=[],A=(p.ancho||0)*(p.alto||0)/1e4,f=1+(p.fallo==null?R.fallo:p.fallo)/100,g=(p.grosor||3)/3,d=1+R.desp/100;
+ if(c=='cartel'){
+  if(p.tipo=='3d')L.push(['Filamento '+p.mat,p.gr/1e3*(R.fil[p.mat]||0)*f],['Máquina 3D',p.hrs*R.h3d*f]);
+  else L.push(['Acrílico '+p.grosor+' mm',A*R.acr*g*d],['Corte láser',p.min*R.minL]);
+  if(p.base=='mdf'||p.base=='si')L.push(['Base de MDF',A*1.2*R.mdf]);
+  if(p.base=='acn')L.push(['Base acrílico negro '+p.bgr+' mm',A*1.2*(R['acn'+p.bgr]||0)]);
+  if(p.acab!='no')L.push([p.acab=='pint'?'Pintura':'Vinil',A*R[p.acab]]);
+  L.push(['Tira LED',p.led*R.ledM],['Neón flex',p.neon*R.neonM],['Mano de obra',p.mo*R.mo]);
+ }else if(c=='p3d'){
+  L.push(['Material '+p.mat,p.gr/1e3*(R.fil[p.mat]||0)*f],['Máquina 3D',p.hrs*R.h3d*f],['Post-procesado',p.post/60*R.mo]);
+ }else if(c=='dis'){
+  L.push(['Diseñador externo',p.modo=='hora'?p.hrs*R.dis:p.fijo],['Gestión y revisiones',p.mo*R.mo]);
+ }else{
+  L.push(['Material '+p.mat.toUpperCase(),A*R[p.mat]*g*d],['Corte/grabado láser',p.min*R.minL],['Armado y pegado',p.arm/60*R.mo]);
+ }
+ L.push(['Insumos extra',p.ins]);
+ return L.filter(x=>x[1]>0).map(x=>[x[0],x[1]*p.qty]);
+}
+
+/* ---------- Moneda ---------- */
+function fmt(x,cur){
+ cur=cur||R.moneda;
+ return cur=='USD'?'$'+x.toFixed(2):'Bs. '+(x*R.tasa).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+/* ---------- Formulario ---------- */
+function form(){
+ $('#form').innerHTML='<label class="full">Descripción del ítem<input id="f_name" type="text" placeholder="Ej: Cartel de la panadería"></label>'+
+ FS[cat].map(f=>'<label'+(f.w?' data-w="'+f.w+'"':'')+'>'+f.l+(f.o
+  ?'<select id="f_'+f.k+'">'+(f.o=='fil'?Object.keys(R.fil).map(x=>[x,x]):f.o).map(o=>'<option value="'+esc(o[0])+'"'+(o[0]==f.d?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>'
+  :'<input id="f_'+f.k+'" type="number" min="0" step="any" inputmode="decimal" value="'+f.d+'" placeholder="'+(f.k=='fallo'?R.fallo:'')+'">')+'</label>').join('');
+ vis();prev();
+}
+function vis(){
+ $$('#form [data-w]').forEach(l=>{const a=l.dataset.w.split('=');l.hidden=$('#f_'+a[0]).value!=a[1]});
+}
+function readP(){
+ const p={};
+ FS[cat].forEach(f=>{const e=$('#f_'+f.k);p[f.k]=f.o?e.value:(f.k=='fallo'&&e.value==='')?R.fallo:V(e.value)});
+ p.qty=Math.max(1,Math.round(p.qty||1));
+ return p;
+}
+function prev(){
+ const L=calc(cat,readP()),c=L.reduce((a,x)=>a+x[1],0);
+ $('#pvP').textContent=fmt(c*(1+R.gan/100));
+ $('#pvC').innerHTML=L.map(l=>'<div class="ln"><span>'+l[0]+'</span><span>'+fmt(l[1])+'</span></div>').join('')+'<div class="ln"><em>Costo interno</em><em>'+fmt(c)+'</em></div>';
+}
+
+/* ---------- Resumen ---------- */
+function sum(){
+ let C=0;
+ const rows=Q.items.map((it,i)=>{const L=calc(it.cat,it.p),c=L.reduce((a,x)=>a+x[1],0);C+=c;return{it,i,L,c,pr:c*(1+R.gan/100)}});
+ return{rows,C,T:C*(1+R.gan/100)};
+}
+function render(){
+ const{rows,C,T}=sum(),other=R.moneda=='USD'?'VES':'USD';
+ $('#items').innerHTML=rows.length?rows.map(r=>
+  '<div class="it"><div class="ih"><b>'+esc(r.it.name)+'</b><small>×'+r.it.p.qty+'</small><span class="pr">'+fmt(r.pr)+'</span>'+
+  '<button data-a="dup" data-i="'+r.i+'" title="Duplicar">⧉</button><button data-a="del" data-i="'+r.i+'" title="Quitar">✕</button></div>'+
+  '<div class="tl">'+r.L.map(l=>'<div class="ln"><span>'+l[0]+'</span><span>'+fmt(l[1])+'</span></div>').join('')+'<div class="ln"><em>Costo</em><em>'+fmt(r.c)+'</em></div></div></div>'
+ ).join(''):'<p class="mut">Aún no hay ítems. Configura uno a la izquierda y pulsa «Agregar al presupuesto».</p>';
+ $('#tot').innerHTML='<div class="ln tl"><span>Costo interno</span><span>'+fmt(C)+'</span></div>'+
+  '<div class="ln tl"><span>Ganancia ('+R.gan+'%)</span><span>'+fmt(T-C)+'</span></div>'+
+  '<div class="ln big"><span>Total cliente</span><span>'+fmt(T)+'</span></div>'+
+  '<div class="ln mut"><span>Equivalente</span><span>'+fmt(T,other)+'</span></div>';
+}
+function meta(){return{cliente:$('#cli').value.trim(),tel:$('#tel').value.trim(),fecha:$('#fec').value||today(),entrega:$('#ent').value.trim(),notas:$('#nts').value.trim()}}
+function setMeta(m){$('#cli').value=m.cliente||'';$('#tel').value=m.tel||'';$('#fec').value=m.fecha||today();$('#ent').value=m.entrega||'';$('#nts').value=m.notas||''}
+
+/* ---------- Salidas ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,1800)}
+function waText(){
+ const m=meta(),{rows,T}=sum();
+ return '*'+R.taller+'* · Presupuesto '+Q.num+'\nFecha: '+m.fecha+(m.cliente?'\nCliente: '+m.cliente:'')+'\n\n'+
+  rows.map(r=>'• '+r.it.name+(r.it.p.qty>1?' (x'+r.it.p.qty+')':'')+': '+fmt(r.pr)).join('\n')+
+  '\n\n*TOTAL: '+fmt(T)+'*'+(R.moneda=='USD'?' (≈ '+fmt(T,'VES')+')':' (≈ '+fmt(T,'USD')+')')+
+  (m.entrega?'\nEntrega: '+m.entrega:'')+(m.notas?'\nNotas: '+m.notas:'');
+}
+function copy(t){
+ const fb=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado')}catch(e){toast('No se pudo copiar')}a.remove()};
+ navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('Copiado'),fb):fb();
+}
+function printDoc(){
+ const m=meta(),{rows,T}=sum();
+ $('#pdoc').innerHTML='<h1>'+esc(R.taller)+' — Presupuesto '+Q.num+'</h1>'+
+  '<p><b>Fecha:</b> '+esc(m.fecha)+'<br><b>Cliente:</b> '+esc(m.cliente||'—')+(m.tel?'<br><b>Teléfono:</b> '+esc(m.tel):'')+(m.entrega?'<br><b>Tiempo de entrega:</b> '+esc(m.entrega):'')+'</p>'+
+  '<table><tr><th>Descripción</th><th class="r">Cant.</th><th class="r">P. unitario</th><th class="r">Subtotal</th></tr>'+
+  rows.map(r=>'<tr><td>'+esc(r.it.name)+'</td><td class="r">'+r.it.p.qty+'</td><td class="r">'+fmt(r.pr/r.it.p.qty)+'</td><td class="r">'+fmt(r.pr)+'</td></tr>').join('')+'</table>'+
+  '<div class="tot">Total: '+fmt(T)+'</div>'+(R.moneda=='USD'?'<div class="r">≈ '+fmt(T,'VES')+' (tasa '+R.tasa+')</div>':'')+
+  (m.notas?'<p><b>Notas:</b> '+esc(m.notas)+'</p>':'')+'<p style="margin-top:30px;color:#555">Presupuesto sujeto a cambios según el costo de materiales.</b>
+  - Tiempo estimado de entrega: 4 a 5 días hábiles, contados a partir de la confirmación del pedido.</b>
+- Modalidad: Fabricación personalizada mediante impresión 3D.</b>
+- El producto incluye iluminación LED integrada.</b>
+- El tiempo de entrega puede variar dependiendo de las condiciones eléctricas y del proceso de fabricación.</p>';
+ window.print();
+}
+
+/* ---------- Historial ---------- */
+function save(){
+ if(!Q.items.length)return toast('Agrega al menos un ítem');
+ const H=LS('fab_hist',[]),e={id:Q.id||Date.now(),num:Q.num,...meta(),items:Q.items,total:sum().T};
+ Q.id=e.id;
+ const i=H.findIndex(x=>x.id==e.id);
+ if(i>=0)H[i]=e;else H.unshift(e);
+ SV('fab_hist',H);toast('Presupuesto guardado');
+}
+function histRender(){
+ const H=LS('fab_hist',[]);
+ $('#hList').innerHTML=H.length?H.map(h=>'<div class="h"><div><b>'+esc(h.num)+'</b> · '+esc(h.cliente||'Sin nombre')+'<br><small>'+esc(h.fecha)+' · '+h.items.length+' ítem(s) · '+fmt(h.total)+'</small></div>'+
+  '<div class="row"><button class="btn" data-h="open" data-id="'+h.id+'">Abrir</button><button class="btn" data-h="dup" data-id="'+h.id+'">Duplicar</button><button class="btn" data-h="del" data-id="'+h.id+'">Borrar</button></div></div>').join(''):'<p class="mut">Todavía no hay presupuestos guardados.</p>';
+}
+function load(h,dup){
+ Q={id:dup?null:h.id,num:dup?gen():h.num,items:JSON.parse(JSON.stringify(h.items))};
+ setMeta(dup?{...h,fecha:today()}:h);render();$('#dHist').close();toast(dup?'Presupuesto duplicado':'Presupuesto abierto');
+}
+
+/* ---------- Eventos ---------- */
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;$$('#tabs button').forEach(x=>x.classList.toggle('on',x==b));form()};
+$('#form').addEventListener('input',e=>{if(e.target.type=='number'&&parseFloat(e.target.value)<0)e.target.value=0;vis();prev()});
+$('#bAdd').onclick=()=>{
+ Q.items.push({cat,name:$('#f_name').value.trim()||CN[cat],p:readP()});
+ $('#f_name').value='';render();toast('Ítem agregado');
+};
+$('#items').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+ if(b.dataset.a=='del')Q.items.splice(i,1);else Q.items.splice(i+1,0,JSON.parse(JSON.stringify(Q.items[i])));
+ render();
+};
+$('#bWa').onclick=()=>Q.items.length?copy(waText()):toast('Agrega al menos un ítem');
+$('#bPrint').onclick=()=>Q.items.length?printDoc():toast('Agrega al menos un ítem');
+$('#bSave').onclick=save;
+$('#bNew').onclick=()=>{if(Q.items.length&&!confirm('¿Descartar el presupuesto actual?'))return;Q={id:null,num:gen(),items:[]};setMeta({});render()};
+$('#taller').onchange=e=>{document.body.classList.toggle('taller',e.target.checked);SV('fab_taller',e.target.checked)};
+$('#mon').onchange=e=>{R.moneda=e.target.value;SV('fab_rates',R);form();render()};
+$('#tasa').oninput=e=>{if(parseFloat(e.target.value)<0)e.target.value=0;R.tasa=V(e.target.value);SV('fab_rates',R);form();render()};
+$('#bRates').onclick=()=>{
+ $('#rForm').innerHTML=RL.map(r=>'<label'+(r[0]=='taller'?' class="full"':'')+'>'+r[1]+'<input id="r_'+r[0]+'" '+(r[0]=='taller'?'type="text"':'type="number" min="0" step="any"')+' value="'+esc(R[r[0]])+'"></label>').join('');
+ $('#fList').innerHTML=Object.keys(R.fil).map(k=>frow(k,R.fil[k])).join('');
+ $('#dRates').showModal();
+};
+$('#rForm').addEventListener('input',e=>{if(e.target.type=='number'&&parseFloat(e.target.value)<0)e.target.value=0});
+const frow=(k,v)=>'<div class="row fr" style="margin-bottom:6px"><input class="fn" type="text" placeholder="Nombre (ej: PLA Silk)" value="'+esc(k)+'" style="flex:2"><input class="fp" type="number" min="0" step="any" placeholder="$/kg" value="'+esc(v)+'" style="flex:1"><button class="btn" type="button" title="Quitar">✕</button></div>';
+$('#fAdd').onclick=()=>{$('#fList').insertAdjacentHTML('beforeend',frow('',''));$('#fList').lastElementChild.querySelector('.fn').focus()};
+$('#fList').onclick=e=>{const b=e.target.closest('button');if(b)b.closest('.fr').remove()};
+$('#fList').addEventListener('input',e=>{if(e.target.type=='number'&&parseFloat(e.target.value)<0)e.target.value=0});
+$('#rSave').onclick=()=>{
+ const F={};
+ $$('#fList .fr').forEach(r=>{const k=r.querySelector('.fn').value.trim();if(k&&!(k in F))F[k]=V(r.querySelector('.fp').value)});
+ if(!Object.keys(F).length)return toast('Deja al menos un filamento');
+ R.fil=F;
+ RL.forEach(r=>{const v=$('#r_'+r[0]).value;R[r[0]]=r[0]=='taller'?(v.trim()||DR.taller):V(v)});SV('fab_rates',R);$('#dRates').close();form();render();toast('Tarifas guardadas')};
+$('#rReset').onclick=()=>{if(!confirm('¿Restaurar todas las tarifas a los valores iniciales?'))return;R={...DR,fil:{...DR.fil},tasa:R.tasa,moneda:R.moneda};SV('fab_rates',R);$('#dRates').close();form();render()};
+$('#rClose').onclick=()=>$('#dRates').close();
+$('#bHist').onclick=()=>{histRender();$('#dHist').showModal()};
+$('#hClose').onclick=()=>$('#dHist').close();
+$('#hList').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ let H=LS('fab_hist',[]);const h=H.find(x=>x.id==b.dataset.id);if(!h)return;
+ if(b.dataset.h=='del'){if(confirm('¿Borrar este presupuesto?')){SV('fab_hist',H.filter(x=>x!=h));histRender()}}
+ else load(h,b.dataset.h=='dup');
+};
+
+/* ---------- Inicio ---------- */
+$('#taller').checked=LS('fab_taller',false);
+document.body.classList.toggle('taller',$('#taller').checked);
+$('#mon').value=R.moneda;$('#tasa').value=R.tasa;$('#fec').value=today();
+form();render();
+</script>
+</body>
+</html>
