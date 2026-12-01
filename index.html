@@ -181,7 +181,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const gen=()=>'P-'+String(Date.now()).slice(-6);
 
 /* ---------- Tarifas ---------- */
-const DR={taller:'Maker3D',lema:'Transformamos ideas en objetos.',ubic:'Independencia, Estado Yaracuy',valid:7,fil:{PLA:20,PETG:24,ABS:22,TPU:35,Resina:40},acn2:32,acn3:45,acn4:58,acn5:72,dis:6,h3d:1.5,minL:.25,mdf:12,mad:20,acr:45,pint:8,vin:10,ledM:6,neonM:10,mo:4,fallo:10,desp:15,gan:40,tasa:40,moneda:'USD'};
+const DR={taller:'Maker3D',lema:'Transformamos ideas en objetos.',ubic:'Independencia, Estado Yaracuy',valid:7,fil:{PLA:20,PETG:24,ABS:22,TPU:35,Resina:40},acn2:32,acn3:45,acn4:58,acn5:72,dis:6,h3d:1.1,minL:.25,mdf:12,mad:20,acr:45,pint:8,vin:10,ledM:6,neonM:10,mo:4,fallo:10,desp:15,gan:40,tasa:40,moneda:'USD'};
 const TXT=['taller','lema','ubic'];
 const RL=[['taller','Nombre del taller'],['lema','Lema del taller'],['ubic','Ubicación del taller'],['valid','Validez del presupuesto (días)'],['h3d','Hora de impresión 3D ($)'],['dis','Diseñador externo ($/hora)'],['minL','Minuto de láser ($)'],['mdf','MDF 3 mm ($/m²)'],['mad','Madera 3 mm ($/m²)'],['acr','Acrílico 3 mm ($/m²)'],['acn2','Acrílico negro 2 mm ($/m²)'],['acn3','Acrílico negro 3 mm ($/m²)'],['acn4','Acrílico negro 4 mm ($/m²)'],['acn5','Acrílico negro 5 mm ($/m²)'],['pint','Pintura ($/m²)'],['vin','Vinil ($/m²)'],['ledM','Tira LED ($/m)'],['neonM','Neón flex ($/m)'],['mo','Mano de obra ($/h)'],['fallo','Margen de fallo 3D (%)'],['desp','Desperdicio de material láser (%)'],['gan','Ganancia (%)']];
 const S=LS('fab_rates',{});
